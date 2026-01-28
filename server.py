@@ -1,61 +1,66 @@
 """
 MCP WebSocket Server
 
-This server implements an MCP (Model Context Protocol) server with WebSocket enhancements for real-time data updates.
-
-Features:
-- MCP server running on port 8080, handling standard requests.
-- WebSocket server running on port 8765, allowing clients to subscribe to updates.
-- Clients can receive push notifications when new data is available.
-- Uses asyncio for efficient asynchronous operations.
-
+This server implements an MCP (Model Context Protocol) server with sample tools for testing.
 """
 
 import asyncio
 import websockets
 import json
-from mcp.server import MCPServer  # Assuming an MCP Python SDK exists
+import logging
+from typing import Any
+from mcp.server.fastmcp import FastMCP
 
-# Store connected clients
-clients = set()
+# Configure logging to stderr (safe for stdio transport)
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s',
+    handlers=[logging.StreamHandler()]
+)
+logger = logging.getLogger(__name__)
 
-# MCP Server Implementation
-class MyMCPServer(MCPServer):
-    async def handle_request(self, request):
-        """Process standard MCP requests from LLM."""
-        if request['method'] == 'get_data':
-            return {"result": "Here is your data!"}
-        return {"error": "Unknown method"}
+# Initialize FastMCP server
+mcp = FastMCP("mcp-websocket")
 
-# WebSocket Handler for Push Updates
-async def websocket_handler(websocket, path):
-    clients.add(websocket)
-    try:
-        async for message in websocket:
-            data = json.loads(message)
-            if data.get("action") == "subscribe":
-                print(f"Client subscribed: {websocket.remote_address}")
-    except websockets.exceptions.ConnectionClosed:
-        pass
-    finally:
-        clients.remove(websocket)
+# MCP Tools
+@mcp.tool()
+async def get_data() -> str:
+    """Get sample data from the server.
 
-# Function to Push Updates to Clients
-async def push_updates(data):
-    if clients:
-        message = json.dumps({"event": "new_data", "payload": data})
-        await asyncio.gather(*(client.send(message) for client in clients))
+    Returns:
+        str: Sample data string
+    """
+    data = "Here is your data!"
+    logger.info("get_data tool called")
+    return data
 
-# Start MCP and WebSocket Servers
-async def main():
-    mcp_server = MyMCPServer()
-    mcp_task = asyncio.create_task(mcp_server.start("localhost", 8080))
-    ws_server = await websockets.serve(websocket_handler, "localhost", 8765)
-    
-    print("MCP Server running on port 8080")
-    print("WebSocket Server running on port 8765")
-    
-    await asyncio.gather(mcp_task, ws_server.wait_closed())
+@mcp.tool()
+async def send_message(message: str) -> str:
+    """Echo a message back to the caller.
+
+    Args:
+        message: The message to echo
+
+    Returns:
+        str: The echoed message
+    """
+    logger.info(f"send_message tool called with: {message}")
+    return f"Echo: {message}"
+
+@mcp.tool()
+async def get_server_info() -> str:
+    """Get information about the server.
+
+    Returns:
+        str: Server information
+    """
+    logger.info("get_server_info tool called")
+    return "MCP WebSocket Server v0.1.0 running on stdio transport"
+
+def main():
+    """Main entry point to run the MCP server."""
+    logger.info("Starting MCP WebSocket Server")
+    mcp.run(transport="stdio")
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()

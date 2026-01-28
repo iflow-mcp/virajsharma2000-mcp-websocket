@@ -1,0 +1,20 @@
+[project]
+name = "iflow-mcp_virajsharma2000-mcp-websocket"
+version = "0.1.0"
+description = "MCP WebSocket Server with stdio support"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.2.0",
+    "websockets>=14.0",
+]
+
+[project.scripts]
+mcp-websocket = "server:main"
+
+[tool.setuptools]
+py-modules = ["server"]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
